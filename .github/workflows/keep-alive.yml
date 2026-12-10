@@ -8,6 +8,10 @@
 #   without any commit: re-enable from the Actions tab if needed.
 # - Once the API is on a paid Render plan (no sleep), delete this file.
 #
+# If the API still does not answer after 3 attempts, the job FAILS on purpose
+# (red in the Actions tab) so GitHub emails the repository owner. A suspended
+# or crashed service is no longer hidden behind a green run.
+#
 # Optional: set the repository variable API_HEALTH_URL (Settings → Secrets and
 # variables → Actions → Variables) if the API address changes.
 name: Keep API awake
@@ -22,7 +26,7 @@ permissions: {}
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 6
     steps:
       - name: Ping /health
         env:
@@ -32,4 +36,5 @@ jobs:
             if curl -fsS --max-time 90 "$URL"; then echo; echo "API awake"; exit 0; fi
             echo "attempt $i failed, retrying in 20 s"; sleep 20
           done
-          echo "::warning::API did not answer at $URL"
+          echo "::error::API did not answer at $URL after 3 attempts (suspended, crashed or sleeping too long?). Check the service on Render."
+          exit 1
